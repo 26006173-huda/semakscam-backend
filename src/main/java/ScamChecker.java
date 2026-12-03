@@ -1,49 +1,38 @@
+import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.regex.Pattern;
 
+/**
+ * Scam Messenger Checker — main application class.
+ * Serves the web page at http://localhost:8080 and a POST /check JSON API.
+ *
+ * Requirements demonstrated:
+ *  - plain arrays with counters (RuleLoader, HistoryStore, matched-reason arrays here)
+ *  - inheritance + polymorphism (DetectionRule -> KeywordRule / LinkRule / LengthRule)
+ *  - custom exceptions (EmptyMessageException, MessageTooLongException, RuleFileException)
+ *  - file I/O (rules.txt loaded at startup, history.txt appended per check and reloaded)
+ */
 public class ScamChecker {
 
-    // Each rule: regex (case-insensitive), points, plain-language reason
-    record Rule(Pattern pattern, int points, String reason) {}
+    public static final int MAX_MESSAGE_LENGTH = 5000;
+    public static final int MAX_SCORE = 100;
+    private static final String RULES_FILE = "rules.txt";
+    private static final String HISTORY_FILE = "history.txt";
+    private static final int SHORT_BONUS = 5;
 
-    static final List<Rule> RULES = List.of(
-        new Rule(Pattern.compile("(?i)\\b(winner|won|congratulations|lucky draw|you have been selected|lottery|jackpot)\\b"), 30,
-            "Claims you won a prize or were specially selected — classic lottery/prize scam."),
-        new Rule(Pattern.compile("(?i)\\b(urgent|immediately|act now|expires? (today|soon|within)|final (warning|notice)|last chance|within \\d+ (hours?|minutes?))\\b"), 20,
-            "Artificial urgency to pressure you into acting before you think."),
-        new Rule(Pattern.compile("(?i)\\b(gift card|itunes card|steam card|google play card|crypto|bitcoin|wire transfer|western union|zelle|cash app)\\b"), 35,
-            "Asks for payment via gift cards, crypto, or wire transfer — legitimate companies never do this."),
-        new Rule(Pattern.compile("(?i)\\b(verify|confirm|update|unlock|restore|suspend(ed)?|limited|blocked|frozen)\\b.{0,40}\\b(account|bank|card|wallet|login|password|ssn|social security)\\b"), 30,
-            "Wants you to 'verify' or 'unlock' a financial account — a hallmark of phishing."),
-        new Rule(Pattern.compile("(?i)https?://[^\\s]*\\.(tk|ml|ga|cf|gq|xyz|top|click|link|info)\\b|\\b(bit\\.ly|tinyurl\\.com|cutt\\.ly|t\\.co|is\\.gd|goo\\.gl|ow\\.ly)\\b"), 25,
-            "Contains a shortened or suspicious-domain link that may hide the real destination."),
-        new Rule(Pattern.compile("(?i)\\b(your (bank|account) (has been|will be)|irs|tax refund|customs|package (delivery|held)|dhl|fedex|usps| parcel)\\b"), 15,
-            "Impersonates a bank, government agency, or delivery service."),
-        new Rule(Pattern.compile("(?i)\\b(otp|one[- ]time (code|password)|pin|verification code|send (me )?the code|code sent to you)\\b"), 30,
-            "Asks for an OTP or verification code — no real service ever asks for this."),
-        new Rule(Pattern.compile("(?i)\\b(i am|im) (a )?(doctor|prince|general|attorney|lawyer|engineer).{0,80}(widow|inherit|fund|money|estate|deposit)\\b|\\b(dear (friend|beneficiary|customer|sir/madam))\\b"), 20,
-            "Generic greeting or inheritance/advance-fee story ('Dear beneficiary', a stranger's fortune)."),
-        new Rule(Pattern.compile("(?i)\\b(work from home|easy money|earn \\$?\\d+|make \\$?\\d+ (per|a) (day|week)|investment opportunity|double your|guaranteed (profit|return))\\b"), 25,
-            "Promises easy money or guaranteed returns — if it sounds too good to be true, it is."),
-        new Rule(Pattern.compile("(?i)\\b(click (the )?(link|here) below|click this link|tap (this|the) link|log ?in (via|through) (the )?link)\\b"), 15,
-            "Pressures you to click a link instead of visiting the official site yourself."),
-        new Rule(Pattern.compile("(?i)\\b(mom|dad|son|daughter|brother|sister|grandma|grandpa|husband|wife),? this is (my )?new (number|phone)\\b|\\bstolen phone\\b"), 20,
-            "'New number' family impersonation scam."),
-        new Rule(Pattern.compile("([A-Z]){5,}(!{2,})"), 10,
-            "ALL-CAPS shouting with multiple exclamation marks, typical of spam."),
-        new Rule(Pattern.compile("(?i)(free \\$|\\$\\d{3,}[,\\d]* ?(usd|dollars)|\\d{3,}\\s?% ?(off|bonus|discount))"), 15,
-            "Unrealistic amounts of money or discounts.")
-    );
+    private static final RuleLoader ruleLoader = new RuleLoader();
+    private static final HistoryStore history = new HistoryStore();
 
     public static void main(String[] args) throws IOException {
+        loadRules();
+        history.load(HISTORY_FILE); // restore previous checks on restart
+        System.out.println("Loaded " + ruleLoader.getRuleCount() + " rules and "
+                + history.getEntryCount() + " previous check(s).");
+
         HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
         server.createContext("/", ScamChecker::handleHome);
         server.createContext("/check", ScamChecker::handleCheck);
@@ -52,14 +41,153 @@ public class ScamChecker {
         System.out.println("Scam Messenger Checker running at http://localhost:8080");
     }
 
-    static void handleHome(com.sun.net.httpserver.HttpExchange ex) throws IOException {
+    /** Loads rules.txt; falls back to built-in defaults if the file is bad. */
+    private static void loadRules() {
+        try {
+            ruleLoader.load(RULES_FILE);
+        } catch (RuleFileException e) {
+            System.out.println("Warning: " + e.getMessage() + " — using built-in default rules.");
+            loadDefaultRules();
+        }
+    }
+
+    /** Same rules as rules.txt, hard-coded as a fallback (also used on first run). */
+    private static void loadDefaultRules() {
+        String[][] defaults = {
+            {"30", "KEYWORD", "(?i)\\b(winner|won|congratulations|lucky draw|you have been selected|lottery|jackpot)\\b",
+             "Claims you won a prize or were specially selected — classic lottery/prize scam."},
+            {"20", "KEYWORD", "(?i)\\b(urgent|immediately|act now|expires? (today|soon|within)|final (warning|notice)|last chance|within \\d+ (hours?|minutes?))\\b",
+             "Artificial urgency to pressure you into acting before you think."},
+            {"35", "KEYWORD", "(?i)\\b(gift card|itunes card|steam card|google play card|crypto|bitcoin|wire transfer|western union|zelle|cash app)\\b",
+             "Asks for payment via gift cards, crypto, or wire transfer — legitimate companies never do this."},
+            {"30", "KEYWORD", "(?i)\\b(verify|confirm|update|unlock|restore|suspend(ed)?|limited|blocked|frozen)\\b.{0,40}\\b(account|bank|card|wallet|login|password|ssn|social security)\\b",
+             "Wants you to 'verify' or 'unlock' a financial account — a hallmark of phishing."},
+            {"25", "LINK", "(?i)https?://[^\\s]*\\.(tk|ml|ga|cf|gq|xyz|top|click|link|info)\\b|\\b(bit\\.ly|tinyurl\\.com|cutt\\.ly|t\\.co|is\\.gd|goo\\.gl|ow\\.ly)\\b",
+             "Contains a shortened or suspicious-domain link that may hide the real destination."},
+            {"15", "KEYWORD", "(?i)\\b(your (bank|account) (has been|will be)|irs|tax refund|customs|package (delivery|held)|dhl|fedex|usps| parcel)\\b",
+             "Impersonates a bank, government agency, or delivery service."},
+            {"30", "KEYWORD", "(?i)\\b(otp|one[- ]time (code|password)|pin|verification code|send (me )?the code|code sent to you)\\b",
+             "Asks for an OTP or verification code — no real service ever asks for this."},
+            {"20", "KEYWORD", "(?i)\\b(i am|im) (a )?(doctor|prince|general|attorney|lawyer|engineer).{0,80}(widow|inherit|fund|money|estate|deposit)\\b|\\b(dear (friend|beneficiary|customer|sir/madam))\\b",
+             "Generic greeting or inheritance/advance-fee story ('Dear beneficiary', a stranger's fortune)."},
+            {"25", "KEYWORD", "(?i)\\b(work from home|easy money|earn \\$?\\d+|make \\$?\\d+ (per|a) (day|week)|investment opportunity|double your|guaranteed (profit|return))\\b",
+             "Promises easy money or guaranteed returns — if it sounds too good to be true, it is."},
+            {"15", "KEYWORD", "(?i)\\b(click (the )?(link|here) below|click this link|tap (this|the) link|log ?in (via|through) (the )?link)\\b",
+             "Pressures you to click a link instead of visiting the official site yourself."},
+            {"20", "KEYWORD", "(?i)\\b(sex(y|ual)? (single|chat|date)s?|horny|hot girls? near you|hookup)\\b",
+             "Adult-content bait, often leading to payment or malware."},
+            {"20", "KEYWORD", "(?i)\\b(mom|dad|son|daughter|brother|sister|grandma|grandpa|husband|wife),? this is (my )?new (number|phone)\\b|\\bstolen phone\\b",
+             "'New number' family impersonation scam."},
+            {"10", "KEYWORD", "([A-Z]){5,}(!{2,})",
+             "ALL-CAPS shouting with multiple exclamation marks, typical of spam."},
+            {"15", "KEYWORD", "(?i)(free \\$|\\$\\d{3,}[,\\d]* ?(usd|dollars)|\\d{3,}\\s?% ?(off|bonus|discount))",
+             "Unrealistic amounts of money or discounts."},
+        };
+        for (String[] d : defaults) {
+            ruleLoader.addRule(d[1], d[2], Integer.parseInt(d[0]), d[3]);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Scoring engine
+    // ------------------------------------------------------------------
+
+    /** Result of one analysis, kept as plain arrays with a counter. */
+    static final class AnalysisResult {
+        final int score;
+        final String verdict;
+        final String[] reasons = new String[RuleLoader.MAX_RULES + 1];
+        final int reasonCount;
+
+        AnalysisResult(int score, String verdict, String[] reasons, int reasonCount) {
+            this.score = score;
+            this.verdict = verdict;
+            System.arraycopy(reasons, 0, this.reasons, 0, reasonCount);
+            this.reasonCount = reasonCount;
+        }
+    }
+
+    /**
+     * Core business logic: runs every rule polymorphically and applies the
+     * verdict bands and the short-message bonus.
+     */
+    static AnalysisResult analyzeMessage(String message) {
+        DetectionRule[] rules = ruleLoader.getRules();
+        int count = ruleLoader.getRuleCount();
+
+        String[] tempReasons = new String[RuleLoader.MAX_RULES + 1];
+        int reasonCount = 0;
+        int score = 0;
+        boolean anyTriggered = false;
+        LengthRule lengthRule = null;
+
+        // polymorphic dispatch: one loop, different analyze() per subclass
+        for (int i = 0; i < count; i++) {
+            DetectionRule rule = rules[i];
+            if (rule instanceof LengthRule) {
+                lengthRule = (LengthRule) rule; // handled after the main loop
+                continue;
+            }
+            int pts = rule.analyze(message);
+            if (pts > 0) {
+                anyTriggered = true;
+                score += pts;
+                tempReasons[reasonCount++] = rule.getReason();
+            }
+        }
+
+        // short-message bonus (business rule: brief scam texts get +5)
+        if (lengthRule != null && lengthRule.isEligible(message, anyTriggered)) {
+            score += lengthRule.getPoints();
+            tempReasons[reasonCount++] = lengthRule.getReason();
+        }
+
+        if (score > MAX_SCORE) {
+            score = MAX_SCORE; // business rule: capped at 100
+        }
+        return new AnalysisResult(score, verdictFor(message, score), tempReasons, reasonCount);
+    }
+
+    /** Verdict bands: 60+ HIGH RISK, 30–59 SUSPICIOUS, 15–29 CAUTION, else LOW RISK. */
+    static String verdictFor(String message, int score) {
+        if (message.isBlank()) {
+            return "Please enter a message to check.";
+        }
+        if (score >= 60) return "HIGH RISK — almost certainly a scam. Do not reply, click links, or send money.";
+        if (score >= 30) return "SUSPICIOUS — likely a scam. Be very cautious.";
+        if (score >= 15) return "CAUTION — some warning signs found.";
+        return "LOW RISK — no strong scam signs detected. Stay alert anyway.";
+    }
+
+    /**
+     * Validates the message, throwing the custom exceptions, then analyzes it
+     * and appends the result to history.txt.
+     */
+    static AnalysisResult checkAndRecord(String message)
+            throws EmptyMessageException, MessageTooLongException {
+        if (message == null || message.isBlank()) {
+            throw new EmptyMessageException();
+        }
+        if (message.length() > MAX_MESSAGE_LENGTH) {
+            throw new MessageTooLongException(message.length(), MAX_MESSAGE_LENGTH);
+        }
+        AnalysisResult result = analyzeMessage(message);
+        history.save(result.score, result.verdict, message, HISTORY_FILE);
+        return result;
+    }
+
+    // ------------------------------------------------------------------
+    // HTTP layer
+    // ------------------------------------------------------------------
+
+    static void handleHome(HttpExchange ex) throws IOException {
         byte[] body = PAGE.getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
         ex.sendResponseHeaders(200, body.length);
         try (OutputStream os = ex.getResponseBody()) { os.write(body); }
     }
 
-    static void handleCheck(com.sun.net.httpserver.HttpExchange ex) throws IOException {
+    static void handleCheck(HttpExchange ex) throws IOException {
         if (!"POST".equals(ex.getRequestMethod())) {
             ex.sendResponseHeaders(405, -1);
             return;
@@ -73,42 +201,36 @@ public class ScamChecker {
             }
         }
 
-        List<String> reasons = new ArrayList<>();
-        int score = 0;
-        String lower = message.toLowerCase(Locale.ROOT);
-        for (Rule r : RULES) {
-            if (r.pattern().matcher(message).find()) {
-                score += r.points();
-                reasons.add(r.reason());
+        String json;
+        try {
+            AnalysisResult r = checkAndRecord(message);
+            StringBuilder sb = new StringBuilder("{\"score\":").append(r.score)
+                    .append(",\"verdict\":").append(q(r.verdict)).append(",\"reasons\":[");
+            for (int i = 0; i < r.reasonCount; i++) {
+                if (i > 0) sb.append(',');
+                sb.append(q(r.reasons[i]));
             }
+            sb.append("]}");
+            json = sb.toString();
+        } catch (EmptyMessageException | MessageTooLongException e) {
+            // custom exceptions become JSON errors the web page displays
+            json = "{\"score\":-1,\"verdict\":" + q(e.getMessage()) + ",\"reasons\":[]}";
         }
-        // very short suspicious message bonus
-        if (score > 0 && message.length() < 60 && !lower.isBlank()) score += 5;
 
-        String verdict;
-        if (score >= 60)      verdict = "HIGH RISK — almost certainly a scam. Do not reply, click links, or send money.";
-        else if (score >= 30) verdict = "SUSPICIOUS — likely a scam. Be very cautious.";
-        else if (score >= 15) verdict = "CAUTION — some warning signs found.";
-        else if (lower.isBlank()) verdict = "Please enter a message to check.";
-        else                  verdict = "LOW RISK — no strong scam signs detected. Stay alert anyway.";
-
-        StringBuilder json = new StringBuilder("{\"score\":").append(Math.min(score, 100))
-            .append(",\"verdict\":").append(q(verdict)).append(",\"reasons\":[");
-        for (int i = 0; i < reasons.size(); i++) {
-            if (i > 0) json.append(',');
-            json.append(q(reasons.get(i)));
-        }
-        json.append("]}");
-
-        byte[] out = json.toString().getBytes(StandardCharsets.UTF_8);
+        byte[] out = json.getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
         ex.sendResponseHeaders(200, out.length);
         try (OutputStream os = ex.getResponseBody()) { os.write(out); }
     }
 
+    /** Escapes a string for safe JSON output. */
     static String q(String s) {
         return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
+
+    // ------------------------------------------------------------------
+    // Frontend page (HTML/CSS/JS)
+    // ------------------------------------------------------------------
 
     static final String PAGE = """
         <!DOCTYPE html>
@@ -161,6 +283,14 @@ public class ScamChecker {
           const result = document.getElementById('result');
           const bar = document.getElementById('bar');
           const verdict = document.getElementById('verdict');
+          if (r.score < 0) {                       // error from a custom exception
+            bar.style.width = '0%';
+            verdict.className = 'verdict warn';
+            verdict.textContent = r.verdict;
+            document.getElementById('reasons').innerHTML = '';
+            result.style.display = 'block';
+            return;
+          }
           bar.style.width = r.score + '%';
           let cls = 'safe';
           if (r.score >= 60) cls = 'danger'; else if (r.score >= 30) cls = 'warn';

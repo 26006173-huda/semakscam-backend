@@ -1,0 +1,17 @@
+# Scam detection rules  —  format: POINTS|TYPE|REGEX|REASON
+# TYPE is KEYWORD, LINK or LENGTH. Lines starting with # are comments.
+30|KEYWORD|(?i)\b(winner|won|congratulations|lucky draw|you have been selected|lottery|jackpot)\b|Claims you won a prize or were specially selected — classic lottery/prize scam.
+20|KEYWORD|(?i)\b(urgent|immediately|act now|expires? (today|soon|within)|final (warning|notice)|last chance|within \d+ (hours?|minutes?))\b|Artificial urgency to pressure you into acting before you think.
+35|KEYWORD|(?i)\b(gift card|itunes card|steam card|google play card|crypto|bitcoin|wire transfer|western union|zelle|cash app)\b|Asks for payment via gift cards, crypto, or wire transfer — legitimate companies never do this.
+30|KEYWORD|(?i)\b(verify|confirm|update|unlock|restore|suspend(ed)?|limited|blocked|frozen)\b.{0,40}\b(account|bank|card|wallet|login|password|ssn|social security)\b|Wants you to 'verify' or 'unlock' a financial account — a hallmark of phishing.
+25|LINK|(?i)https?://[^\s]*\.(tk|ml|ga|cf|gq|xyz|top|click|link|info)\b|\b(bit\.ly|tinyurl\.com|cutt\.ly|t\.co|is\.gd|goo\.gl|ow\.ly)\b|Contains a shortened or suspicious-domain link that may hide the real destination.
+15|KEYWORD|(?i)\b(your (bank|account) (has been|will be)|irs|tax refund|customs|package (delivery|held)|dhl|fedex|usps| parcel)\b|Impersonates a bank, government agency, or delivery service.
+30|KEYWORD|(?i)\b(otp|one[- ]time (code|password)|pin|verification code|send (me )?the code|code sent to you)\b|Asks for an OTP or verification code — no real service ever asks for this.
+20|KEYWORD|(?i)\b(i am|im) (a )?(doctor|prince|general|attorney|lawyer|engineer).{0,80}(widow|inherit|fund|money|estate|deposit)\b|\b(dear (friend|beneficiary|customer|sir/madam))\b|Generic greeting or inheritance/advance-fee story ('Dear beneficiary', a stranger's fortune).
+25|KEYWORD|(?i)\b(work from home|easy money|earn \$?\d+|make \$?\d+ (per|a) (day|week)|investment opportunity|double your|guaranteed (profit|return))\b|Promises easy money or guaranteed returns — if it sounds too good to be true, it is.
+15|KEYWORD|(?i)\b(click (the )?(link|here) below|click this link|tap (this|the) link|log ?in (via|through) (the )?link)\b|Pressures you to click a link instead of visiting the official site yourself.
+20|KEYWORD|(?i)\b(sex(y|ual)? (single|chat|date)s?|horny|hot girls? near you|hookup)\b|Adult-content bait, often leading to payment or malware.
+20|KEYWORD|(?i)\b(mom|dad|son|daughter|brother|sister|grandma|grandpa|husband|wife),? this is (my )?new (number|phone)\b|\bstolen phone\b|'New number' family impersonation scam.
+10|KEYWORD|([A-Z]){5,}(!{2,})|ALL-CAPS shouting with multiple exclamation marks, typical of spam.
+15|KEYWORD|(?i)(free \$|\$\d{3,}[,\d]* ?(usd|dollars)|\d{3,}\s?% ?(off|bonus|discount))|Unrealistic amounts of money or discounts.
+5|LENGTH|.*|Short messages that already show a scam sign earn a bonus — few words, few clues.
