@@ -1,3 +1,5 @@
+package com.scamchecker;
+
 import java.util.regex.Pattern;
 
 /**

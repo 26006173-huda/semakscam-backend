@@ -1,3 +1,8 @@
+package com.scamchecker;
+
+
+import com.scamchecker.DetectionRule;
+
 /**
  * Link rule: inspects URLs. Overrides analyze() with stricter behaviour than a
  * plain keyword match — it counts how many distinct suspicious links appear and

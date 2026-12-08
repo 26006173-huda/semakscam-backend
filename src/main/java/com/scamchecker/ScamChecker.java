@@ -1,3 +1,11 @@
+package com.scamchecker;
+
+import com.scamchecker.RuleFileException;
+import com.scamchecker.RuleLoader;
+import com.scamchecker.LengthRule;
+import com.scamchecker.MessageTooLongException;
+import com.scamchecker.EmptyMessageException;
+import com.scamchecker.DetectionRule;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;

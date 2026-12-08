@@ -1,2 +1,26 @@
 100|HIGH RISK — almost certainly a scam. Do not reply, click links, or send money.|CONGRATULATIONS! You won a $5000 lottery prize. Click this link within 24 hours: http://bit.ly/claim-now. Send the code to verify your account!!!
 0|LOW RISK — no strong scam signs detected. Stay alert anyway.|Hey, lunch tomorrow?
+75|HIGH RISK — almost certainly a scam. Do not reply, click links, or send money.|URGENT: Your Maybank account is suspended. Send your OTP at bit.ly/abc
+75|HIGH RISK — almost certainly a scam. Do not reply, click links, or send money.|URGENT: Your Maybank account is suspended. Send your OTP at bit.ly/abc
+55|SUSPICIOUS — likely a scam. Be very cautious.|URGENT: Send your OTP now
+40|SUSPICIOUS — likely a scam. Be very cautious.|POS Malaysia: Your parcel is on hold due to unpaid shipping fee RM1.50. Pay within 24h or it will be returned: http://pos-my-delivery.top/pay
+40|SUSPICIOUS — likely a scam. Be very cautious.|POS Malaysia: Your parcel is on hold due to unpaid shipping fee RM1.50. Pay within 24h: http://pos-my-delivery.top/pay
+0|LOW RISK — no strong scam signs detected. Stay alert anyway.|Hello how are you today friend
+85|HIGH RISK — almost certainly a scam. Do not reply, click links, or send money.|Congratulations! You won RM5000 lucky draw. Click http://prize-claim.top now to verify your bank account
+85|HIGH RISK — almost certainly a scam. Do not reply, click links, or send money.|Congratulations! You won RM5000 lucky draw. Click http://prize-claim.top now to verify your bank account
+85|HIGH RISK — almost certainly a scam. Do not reply, click links, or send money.|Congratulations! You won RM5000 lucky draw. Click http://prize-claim.top now to verify your bank account
+0|LOW RISK — no strong scam signs detected. Stay alert anyway.|Hey, dinner at grandma's on Sunday at 7pm?
+85|HIGH RISK — almost certainly a scam. Do not reply, click links, or send money.|Congratulations! You won RM5000 lucky draw. Click http://prize-claim.top now to verify your bank account
+0|LOW RISK — no strong scam signs detected. Stay alert anyway.|Hey, dinner at grandma's on Sunday at 7pm?
+0|LOW RISK — no strong scam signs detected. Stay alert anyway.|Hey, dinner at grandma's on Sunday at 7pm?
+85|HIGH RISK — almost certainly a scam. Do not reply, click links, or send money.|Congratulations! You won RM5000 lucky draw. Click http://prize-claim.top now to verify your bank account
+0|LOW RISK — no strong scam signs detected. Stay alert anyway.|Hey, dinner at grandma's on Sunday at 7pm?
+85|HIGH RISK — almost certainly a scam. Do not reply, click links, or send money.|Congratulations! You won RM5000 lucky draw. Click http://prize-claim.top now to verify your bank account
+0|LOW RISK — no strong scam signs detected. Stay alert anyway.|Hey, dinner at grandma's on Sunday at 7pm?
+40|SUSPICIOUS — likely a scam. Be very cautious.|Your parcel is on hold, pay RM1.50 within 24h at http://pos-my.top/pay
+85|HIGH RISK — almost certainly a scam. Do not reply, click links, or send money.|Congratulations! You won RM5000 lucky draw. Click http://prize-claim.top now to verify your bank account
+0|LOW RISK — no strong scam signs detected. Stay alert anyway.|Hey, dinner at grandma's on Sunday at 7pm?
+85|HIGH RISK — almost certainly a scam. Do not reply, click links, or send money.|Congratulations! You won RM5000 lucky draw. Click http://prize-claim.top now to verify your bank account
+40|SUSPICIOUS — likely a scam. Be very cautious.|Your parcel is on hold, pay RM1.50 within 24h at http://pos-my.top/pay
+85|HIGH RISK — almost certainly a scam. Do not reply, click links, or send money.|Congratulations! You won RM5000 lucky draw. Click http://prize-claim.top now to verify your bank account
+55|SUSPICIOUS — likely a scam. Be very cautious.|Congratulations! You won RM5000 lucky draw. Click http://prize-claim.top now

@@ -1,3 +1,9 @@
+package com.scamchecker;
+
+import com.scamchecker.LengthRule;
+import com.scamchecker.LinkRule;
+import com.scamchecker.KeywordRule;
+import com.scamchecker.DetectionRule;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;

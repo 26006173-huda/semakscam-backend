@@ -1,3 +1,8 @@
+package com.scamchecker;
+
+
+import com.scamchecker.DetectionRule;
+
 /**
  * Length rule: does NOT use its regex on the text at all — it demonstrates that
  * a subclass can override analyze() with completely different behaviour.
