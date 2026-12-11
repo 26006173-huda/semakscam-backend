@@ -1,0 +1,3 @@
+# Scamshield Malaysia Guide
+
+SemakScam is a web-based cyber safety and scam detection application designed for everyday mobile and internet users in Malaysia. The system allows users to paste suspicious SMS, WhatsApp, or email messages to evaluate their scam risk level (Low, Medium, or High) along with a numerical risk score out of 100. Beyond flagging red flags and explaining why a message is suspicious, SemakScam provides immediate actionable steps and direct access to official Malaysian cybercrime reporting channels such as the National Scam Response Centre (NSRC 997), PDRM Semak Mule, Cyber999, MCMC Aduan, and Bank Negara Malaysia (BNM). 
